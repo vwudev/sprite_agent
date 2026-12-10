@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f1117" />
+  <title>SpriteForge AI — Mobile Pixel Sprite Sheet & Animation Studio</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-logo">SF</span>
+        <div class="brand-text">
+          <h1>SpriteForge AI</h1>
+          <span class="badge-static">Zero-Build · Mobile Pixel Studio</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <label class="btn btn-primary btn-sm" for="fileInput">
+          <span>+ Tải ảnh</span>
+          <input type="file" id="fileInput" accept="image/png,image/webp,image/gif,image/jpeg" hidden />
+        </label>
+        <button id="btnDemoSprite" class="btn btn-secondary btn-sm" title="Tạo sprite mẫu 64x64">Mẫu 64px</button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="workspace">
+      <!-- Navigation Tabs for Mobile Ergonomics -->
+      <nav class="mode-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="preview" role="tab" aria-selected="true">1. Xem Animation</button>
+        <button class="tab-btn" data-tab="editor" role="tab" aria-selected="false">2. Sửa Frame</button>
+        <button class="tab-btn" data-tab="agent" role="tab" aria-selected="false">3. AI Agent</button>
+        <button class="tab-btn" data-tab="export" role="tab" aria-selected="false">4. Xuất File</button>
+      </nav>
+
+      <!-- TAB 1: ANIMATION PREVIEW -->
+      <section id="tab-preview" class="tab-panel active">
+        <div class="card stage-card">
+          <div class="stage-header">
+            <span id="frameIndicator" class="mono-pill">Frame 1 / 4</span>
+            <div class="stage-toggles">
+              <button id="btnToggleGridOverlay" class="chip active" title="Hiện lưới tọa độ">Lưới</button>
+              <button id="btnToggleOnion" class="chip" title="Bật Onion Skinning">Onion</button>
+              <button id="btnToggleBg" class="chip active" title="Nền caro trong suốt">Caro</button>
+            </div>
+          </div>
+
+          <div class="canvas-viewport checker-bg" id="previewViewport">
+            <canvas id="previewCanvas" width="256" height="256"></canvas>
+          </div>
+
+          <!-- Playback Controls -->
+          <div class="playback-bar">
+            <button id="btnPrevFrame" class="btn-icon" aria-label="Frame trước">⏮</button>
+            <button id="btnPlayPause" class="btn btn-accent playback-main">▶ Phát</button>
+            <button id="btnNextFrame" class="btn-icon" aria-label="Frame sau">⏭</button>
+            <select id="playModeSelect" class="select-compact" aria-label="Chế độ lặp">
+              <option value="loop">Loop (Lặp)</option>
+              <option value="pingpong">Ping-Pong</option>
+              <option value="once">1 Lần</option>
+            </select>
+          </div>
+
+          <div class="slider-row">
+            <label for="fpsRange">Tốc độ: <strong id="fpsValue">10</strong> FPS</label>
+            <input type="range" id="fpsRange" min="1" max="60" value="10" />
+          </div>
+
+          <div class="slider-row">
+            <label for="zoomRange">Thu phóng: <strong id="zoomValue">4x</strong></label>
+            <input type="range" id="zoomRange" min="1" max="8" value="4" />
+          </div>
+        </div>
+
+        <!-- Grid Slicing Controls -->
+        <div class="card">
+          <h2 class="card-title">Chia lưới Sprite Sheet</h2>
+          <div class="grid-mode-switch">
+            <button id="sliceByCountBtn" class="chip active">Theo Cột × Hàng</button>
+            <button id="sliceBySizeBtn" class="chip">Theo Kích thước (px)</button>
+          </div>
+
+          <div id="sliceByCountGroup" class="form-grid-2">
+            <div class="field">
+              <label for="colsInput">Số cột (Cols)</label>
+              <input type="number" id="colsInput" min="1" max="64" value="4" />
+            </div>
+            <div class="field">
+              <label for="rowsInput">Số hàng (Rows)</label>
+              <input type="number" id="rowsInput" min="1" max="64" value="1" />
+            </div>
+          </div>
+
+          <div id="sliceBySizeGroup" class="form-grid-2 hidden">
+            <div class="field">
+              <label for="frameWInput">Rộng Frame (px)</label>
+              <input type="number" id="frameWInput" min="4" max="512" value="64" />
+            </div>
+            <div class="field">
+              <label for="frameHInput">Cao Frame (px)</label>
+              <input type="number" id="frameHInput" min="4" max="512" value="64" />
+            </div>
+          </div>
+
+          <div class="meta-bar">
+            <span id="sheetInfoText">Sheet: 256×64 px · Frame: 64×64 px (4 ô)</span>
+            <button id="btnApplyGrid" class="btn btn-primary btn-sm">Áp dụng lưới</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: DIRECT FRAME EDITOR -->
+      <section id="tab-editor" class="tab-panel">
+        <div class="card stage-card">
+          <div class="stage-header">
+            <span id="editorFrameLabel" class="mono-pill">Đang sửa: Frame #1</span>
+            <div class="stage-toggles">
+              <button id="btnEditorOnion" class="chip">Onion Skin</button>
+              <button id="btnUndo" class="btn btn-secondary btn-xs" disabled>↶ Undo</button>
+            </div>
+          </div>
+
+          <div class="canvas-viewport checker-bg" id="editorViewport">
+            <canvas id="editorCanvas" width="256" height="256"></canvas>
+          </div>
+
+          <!-- Drawing Tools -->
+          <div class="tool-dock">
+            <button class="tool-btn active" data-tool="pen" title="Bút vẽ 1px">✏️ Vẽ</button>
+            <button class="tool-btn" data-tool="eraser" title="Tẩy trong suốt">🧹 Tẩy</button>
+            <button class="tool-btn" data-tool="picker" title="Hút màu">💧 Hút màu</button>
+            <button class="tool-btn" data-tool="fill" title="Đổ màu vùng">🪣 Đổ màu</button>
+            <label class="color-picker-wrap" title="Chọn màu">
+              <input type="color" id="brushColor" value="#ff4d6d" />
+              <span id="colorHexLabel">#FF4D6D</span>
+            </label>
+          </div>
+
+          <!-- Pixel Nudge & Flip Controls -->
+          <div class="transform-row">
+            <div class="nudge-pad" aria-label="Dịch chuyển từng pixel">
+              <button class="btn-nudge" data-dx="0" data-dy="-1" title="Dịch lên 1px">▲</button>
+              <div class="nudge-mid">
+                <button class="btn-nudge" data-dx="-1" data-dy="0" title="Dịch trái 1px">◀</button>
+                <span class="nudge-center">1px</span>
+                <button class="btn-nudge" data-dx="1" data-dy="0" title="Dịch phải 1px">▶</button>
+              </div>
+              <button class="btn-nudge" data-dx="0" data-dy="1" title="Dịch xuống 1px">▼</button>
+            </div>
+
+            <div class="frame-ops-grid">
+              <button id="btnFlipH" class="btn btn-secondary btn-sm">⇄ Lật ngang</button>
+              <button id="btnFlipV" class="btn btn-secondary btn-sm">⇅ Lật dọc</button>
+              <button id="btnCopyFrame" class="btn btn-secondary btn-sm">📋 Copy</button>
+              <button id="btnPasteFrame" class="btn btn-secondary btn-sm">📌 Paste</button>
+              <button id="btnDuplicateFrame" class="btn btn-secondary btn-sm">➕ Nhân đôi</button>
+              <button id="btnClearFrame" class="btn btn-danger btn-sm">🗑️ Xóa ô</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: AI AGENT & LOCAL IMAGE PROCESSING -->
+      <section id="tab-agent" class="tab-panel">
+        <div class="card">
+          <h2 class="card-title">AI Agent Xử Lý Pixel Cục Bộ</h2>
+          <p class="card-desc">
+            Chạy trực tiếp trên <code>ImageData</code> của thiết bị (không tốn băng thông, giữ nguyên pixel sắc nét) hoặc kết nối API mở rộng.
+          </p>
+
+          <!-- Quick Vietnamese Agent Chips -->
+          <div class="quick-prompts">
+            <button class="prompt-chip" data-cmd="Xóa nền tự động cho tất cả frame">✨ Xóa nền tự động</button>
+            <button class="prompt-chip" data-cmd="Căn giữa nhân vật theo bounding box">🎯 Căn giữa Bounding Box</button>
+            <button class="prompt-chip" data-cmd="Tạo frame chuyển tiếp inbetween giữa frame hiện tại và frame kế tiếp">🎞️ Tạo frame Inbetween</button>
+            <button class="prompt-chip" data-cmd="Vẽ viền outline đen 1px quanh nhân vật">🖊️ Vẽ viền Outline 1px</button>
+            <button class="prompt-chip" data-cmd="Căn đáy chân nhân vật sát mép dưới">👟 Căn đáy (Foot Anchor)</button>
+          </div>
+
+          <div class="agent-input-box">
+            <textarea id="agentCommandInput" rows="2" placeholder="Nhập lệnh tiếng Việt (VD: Xóa nền trắng, vẽ viền đen 1px cho frame hiện tại...)"></textarea>
+            <div class="agent-actions">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="applyAllFramesChk" checked />
+                <span>Áp dụng toàn bộ các frame</span>
+              </label>
+              <button id="btnRunAgent" class="btn btn-accent">⚡ Thực thi lệnh</button>
+            </div>
+          </div>
+
+          <div id="agentLog" class="agent-log" aria-live="polite">
+            <div class="log-item system">Sẵn sàng nhận lệnh xử lý pixel cục bộ trên trình duyệt.</div>
+          </div>
+        </div>
+
+        <!-- Optional API Key Storage -->
+        <div class="card">
+          <h3 class="card-title">Cấu hình API Key mở rộng (Tùy chọn)</h3>
+          <p class="card-desc">Lưu cục bộ trong <code>localStorage</code> của trình duyệt, không gửi đi bất kỳ máy chủ trung gian nào.</p>
+          <div class="api-key-row">
+            <input type="password" id="apiKeyInput" placeholder="Nhập Gemini / OpenAI API Key..." autocomplete="off" />
+            <button id="btnSaveApiKey" class="btn btn-primary btn-sm">Lưu Key</button>
+            <button id="btnClearApiKey" class="btn btn-secondary btn-sm">Xóa</button>
+          </div>
+          <span id="apiKeyStatus" class="status-hint">Chưa lưu API Key (Đang chạy chế độ Local Engine 100%).</span>
+        </div>
+      </section>
+
+      <!-- TAB 4: EXPORT PNG & JSON -->
+      <section id="tab-export" class="tab-panel">
+        <div class="card">
+          <h2 class="card-title">Xuất Sprite Sheet & Dữ liệu Tọa độ</h2>
+          <p class="card-desc">Tải về ảnh PNG nguyên bản không làm mờ (nearest-neighbor) và tệp JSON chuẩn cho game engine (Canvas, Phaser, Godot, Unity).</p>
+
+          <div class="field">
+            <label for="exportFilename">Tên tệp xuất (không cần đuôi)</label>
+            <input type="text" id="exportFilename" value="spriteforge_sheet" />
+          </div>
+
+          <div class="export-buttons">
+            <button id="btnExportPng" class="btn btn-accent btn-block">⬇️ Tải xuống Sprite Sheet (.PNG)</button>
+            <button id="btnExportJson" class="btn btn-primary btn-block">⬇️ Tải xuống Metadata Tọa độ (.JSON)</button>
+          </div>
+
+          <div class="json-preview-wrap">
+            <div class="json-preview-header">
+              <span>Xem trước JSON Atlas</span>
+              <button id="btnCopyJson" class="btn btn-secondary btn-xs">Copy JSON</button>
+            </div>
+            <pre id="jsonPreviewBox" class="json-box">{}</pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Persistent Bottom Timeline Strip -->
+    <footer class="timeline-dock">
+      <div class="timeline-header">
+        <span class="timeline-title">Dải Timeline (<span id="timelineCount">4</span> frames)</span>
+        <span id="activeFrameCoords" class="mono-small">x:0, y:0 (64×64)</span>
+      </div>
+      <div id="timelineStrip" class="timeline-strip" role="listbox" aria-label="Danh sách frame"></div>
+    </footer>
+  </div>
+
+  <script src="js/agent.js"></script>
+  <script src="js/editor.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
